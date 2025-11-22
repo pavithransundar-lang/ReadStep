@@ -1,0 +1,5 @@
+{
+  "name": "ReadStep: Foundational Reading Assistant",
+  "description": "A structured reading comprehension tool for early learners featuring finger tracking, sequencing, and WH-questions supported by AI-generated stories and visuals.",
+  "requestFramePermissions": []
+}
