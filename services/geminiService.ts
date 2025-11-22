@@ -14,7 +14,7 @@ const storySchema: Schema = {
     sentences: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
-      description: "The story split into exactly 3 clear sequential sentences (Beginning, Middle, End)."
+      description: "The story split into exactly 3-4 clear sequential sentences."
     },
     imagePrompts: {
       type: Type.ARRAY,
@@ -24,34 +24,67 @@ const storySchema: Schema = {
     whQuestions: {
       type: Type.OBJECT,
       properties: {
-        who: { type: Type.STRING, description: "A 'Who' question about the main character." },
-        whoAnswer: { type: Type.STRING, description: "The correct answer to the Who question." },
-        whoOptions: { 
-          type: Type.ARRAY, 
-          items: { type: Type.STRING },
-          description: "3 possible answers including the correct one." 
-        },
-        what: { type: Type.STRING, description: "A 'What' question about the main event." },
-        whatAnswer: { type: Type.STRING, description: "The correct answer to the What question." },
-        whatOptions: { 
-          type: Type.ARRAY, 
-          items: { type: Type.STRING },
-          description: "3 possible answers including the correct one." 
-        }
+        who: { type: Type.STRING, description: "A 'Who' question." },
+        whoAnswer: { type: Type.STRING },
+        whoOptions: { type: Type.ARRAY, items: { type: Type.STRING } },
+        what: { type: Type.STRING, description: "A 'What' question." },
+        whatAnswer: { type: Type.STRING },
+        whatOptions: { type: Type.ARRAY, items: { type: Type.STRING } },
+        where: { type: Type.STRING, description: "A 'Where' question." },
+        whereAnswer: { type: Type.STRING },
+        whereOptions: { type: Type.ARRAY, items: { type: Type.STRING } },
+        when: { type: Type.STRING, description: "A 'When' question." },
+        whenAnswer: { type: Type.STRING },
+        whenOptions: { type: Type.ARRAY, items: { type: Type.STRING } }
       },
-      required: ["who", "whoAnswer", "whoOptions", "what", "whatAnswer", "whatOptions"]
+      required: ["who", "whoAnswer", "whoOptions", "what", "whatAnswer", "whatOptions", "where", "whereAnswer", "whereOptions", "when", "whenAnswer", "whenOptions"]
+    },
+    vocabulary: {
+      type: Type.ARRAY,
+      description: "Identify 2-3 challenging or interesting words from the story for vocabulary learning.",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          word: { type: Type.STRING },
+          definition: { type: Type.STRING, description: "A very simple child-friendly definition." },
+          imagePrompt: { type: Type.STRING, description: "A simple visual prompt for this single word." },
+          exampleSentence: { type: Type.STRING, description: "A simple sentence using the word." }
+        },
+        required: ["word", "definition", "imagePrompt", "exampleSentence"]
+      }
+    },
+    sentenceStructure: {
+      type: Type.ARRAY,
+      description: "Analysis of each sentence in the story.",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          text: { type: Type.STRING },
+          keywords: { 
+            type: Type.ARRAY, 
+            items: { type: Type.STRING }, 
+            description: "Exactly 3 keywords: 1 Action (Verb), 1 Who/What (Noun), 1 Important Detail." 
+          },
+          type: { 
+            type: Type.STRING, 
+            enum: ["main_idea", "detail"],
+            description: "Is this sentence the Main Idea of the story or a Detail?"
+          }
+        },
+        required: ["text", "keywords", "type"]
+      }
     }
   },
-  required: ["title", "fullText", "sentences", "imagePrompts", "whQuestions"]
+  required: ["title", "fullText", "sentences", "imagePrompts", "whQuestions", "vocabulary", "sentenceStructure"]
 };
 
 export const generateStory = async (topic: string): Promise<StoryData> => {
   try {
     const response = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
-      contents: `Write a simple, engaging 3-sentence story for a young child about: ${topic}. 
-      It must have a clear Beginning, Middle, and End structure.
-      The language should be simple (Level 1/2 readers).
+      contents: `Write a simple, engaging 3-4 sentence story for a young child about: ${topic}. 
+      It must have a clear Beginning, Middle, and End.
+      Language level: Early Reader (K-1).
       Ensure the JSON response follows the schema perfectly.`,
       config: {
         responseMimeType: "application/json",
@@ -71,9 +104,6 @@ export const generateStory = async (topic: string): Promise<StoryData> => {
 
 export const generateImage = async (prompt: string): Promise<string> => {
   try {
-    // Using gemini-2.5-flash-image for generation as per instructions for general tasks
-    // The prompt "A robot holding a red skateboard" example uses gemini-3-pro-image-preview
-    // I will use gemini-2.5-flash-image first as requested "by default"
     const response = await ai.models.generateContent({
       model: 'gemini-2.5-flash-image',
       contents: {
@@ -94,7 +124,6 @@ export const generateImage = async (prompt: string): Promise<string> => {
     throw new Error("No image data found in response");
   } catch (error) {
     console.error("Image generation failed:", error);
-    // Fallback placeholder if generation fails (or if API key doesn't support image gen)
     return `https://picsum.photos/seed/${encodeURIComponent(prompt)}/400/400`;
   }
 };

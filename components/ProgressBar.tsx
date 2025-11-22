@@ -1,33 +1,66 @@
 import React from 'react';
-import { AppState } from '../types';
+import { AppState, Week } from '../types';
 import { CheckCircle2, Circle, Lock } from 'lucide-react';
 
 interface ProgressBarProps {
   currentState: AppState;
+  currentWeek: Week;
 }
 
-const steps = [
-  { id: AppState.LEVEL_1_ORIENTATION, label: 'Level 1: Read & Track' },
-  { id: AppState.LEVEL_2_SEQUENCING, label: 'Level 2: Sequence' },
-  { id: AppState.LEVEL_3_COMPREHENSION, label: 'Level 3: Questions' },
-];
+export const ProgressBar: React.FC<ProgressBarProps> = ({ currentState, currentWeek }) => {
+  
+  const getSteps = (week: Week) => {
+    switch (week) {
+      case Week.ONE:
+        return [
+          { id: AppState.LEVEL_1_ORIENTATION, label: 'L1: Track' },
+          { id: AppState.LEVEL_2_SEQUENCING, label: 'L2: Sequence' },
+          { id: AppState.LEVEL_3_COMPREHENSION, label: 'L3: Questions' },
+        ];
+      case Week.TWO:
+        return [
+          { id: AppState.WEEK_2_LEVEL_1, label: 'L1: Words' },
+          { id: AppState.WEEK_2_LEVEL_2, label: 'L2: Vocab' },
+          { id: AppState.WEEK_2_LEVEL_3, label: 'L3: Keywords' },
+        ];
+      case Week.THREE:
+        return [
+          { id: AppState.WEEK_3_LEVEL_1, label: 'L1: Main Idea' },
+          { id: AppState.WEEK_3_LEVEL_2, label: 'L2: Details' },
+          { id: AppState.WEEK_3_LEVEL_3, label: 'L3: 4-WH' },
+        ];
+      default: return [];
+    }
+  };
 
-export const ProgressBar: React.FC<ProgressBarProps> = ({ currentState }) => {
+  const steps = getSteps(currentWeek);
+
   const getStatus = (stepId: AppState) => {
-    const stateOrder = [
-      AppState.IDLE, 
-      AppState.GENERATING,
-      AppState.LEVEL_1_ORIENTATION, 
-      AppState.LEVEL_2_SEQUENCING, 
-      AppState.LEVEL_3_COMPREHENSION,
-      AppState.COMPLETE
-    ];
-    
-    const currentIndex = stateOrder.indexOf(currentState);
-    const stepIndex = stateOrder.indexOf(stepId);
+    // Map states to a linear progress number 0-4
+    const stateMap: Record<string, number> = {
+      [AppState.IDLE]: 0,
+      [AppState.GENERATING]: 0.5,
+      // Week 1
+      [AppState.LEVEL_1_ORIENTATION]: 1,
+      [AppState.LEVEL_2_SEQUENCING]: 2,
+      [AppState.LEVEL_3_COMPREHENSION]: 3,
+      // Week 2
+      [AppState.WEEK_2_LEVEL_1]: 1,
+      [AppState.WEEK_2_LEVEL_2]: 2,
+      [AppState.WEEK_2_LEVEL_3]: 3,
+      // Week 3
+      [AppState.WEEK_3_LEVEL_1]: 1,
+      [AppState.WEEK_3_LEVEL_2]: 2,
+      [AppState.WEEK_3_LEVEL_3]: 3,
+      
+      [AppState.COMPLETE]: 4
+    };
 
-    if (currentIndex > stepIndex) return 'completed';
-    if (currentIndex === stepIndex) return 'active';
+    const currentProgress = stateMap[currentState] || 0;
+    const stepProgress = stateMap[stepId] || 0;
+
+    if (currentProgress > stepProgress) return 'completed';
+    if (currentProgress === stepProgress) return 'active';
     return 'locked';
   };
 
@@ -40,7 +73,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({ currentState }) => {
         {steps.map((step) => {
           const status = getStatus(step.id);
           return (
-            <div key={step.id} className="flex flex-col items-center gap-2 bg-slate-50 px-2">
+            <div key={step.id} className="flex flex-col items-center gap-2 bg-slate-50 px-2 min-w-[80px]">
               <div className={`
                 w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all duration-300
                 ${status === 'completed' ? 'bg-green-500 border-green-500 text-white' : ''}
