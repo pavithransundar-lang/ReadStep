@@ -1,6 +1,7 @@
+
 import React, { useState } from 'react';
 import { StoryData } from '../types';
-import { Search, Book, PenTool, CheckCircle, HelpCircle, Zap, User, Star, ArrowRight } from 'lucide-react';
+import { Search, Book, PenTool, CheckCircle, HelpCircle, Zap, User, Star, ArrowRight, MapPin, Clock } from 'lucide-react';
 
 interface Week2Props {
   story: StoryData;
@@ -19,9 +20,9 @@ export const Week2Activities: React.FC<Week2Props> = ({ story, vocabImages, leve
 
   // Level 3 State: Keywords
   const [currentSentenceIndex, setCurrentSentenceIndex] = useState(0);
-  // keywordStep: 0 = Action (Verb), 1 = Who (Noun), 2 = Detail, 3 = Summary Review
+  // keywordStep: 0 = Action (Verb), 1 = Who (Noun), 2 = Detail (Place/Time/General), 3 = Summary Review
   const [keywordStep, setKeywordStep] = useState<0 | 1 | 2 | 3>(0);
-  const [foundKeywords, setFoundKeywords] = useState<{word: string, type: 'action'|'who'|'detail'}[]>([]);
+  const [foundKeywords, setFoundKeywords] = useState<{word: string, type: string}[]>([]);
   const [shakeWord, setShakeWord] = useState<string | null>(null);
 
   // --- Level 1: Unknown Word Awareness ---
@@ -176,21 +177,24 @@ export const Week2Activities: React.FC<Week2Props> = ({ story, vocabImages, leve
   // --- Level 3: Keyword Identification ---
   if (level === 3) {
     const sentenceData = story.sentenceStructure[currentSentenceIndex];
-    const words = sentenceData.text.split(' '); 
+    const words = sentenceData.text.split(/\s+/); // Better splitting
     const isFinished = keywordStep === 3;
 
     // Helper to clean word for comparison
     const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-    // Map the step to the keyword type/index in the API data
-    // Assuming API returns: [Action, Who, Detail]
-    const currentTargetIndex = keywordStep; // 0, 1, or 2
-    const targetKeyword = sentenceData.keywords[currentTargetIndex];
+    // Determine target keyword based on current step
+    const getTargetKeyword = () => {
+        if (keywordStep === 0) return sentenceData.keywords.action;
+        if (keywordStep === 1) return sentenceData.keywords.who;
+        return sentenceData.keywords.detail;
+    };
+    const targetKeyword = getTargetKeyword();
 
     const getStepInfo = () => {
       switch(keywordStep) {
         case 0: return {
-          title: "Find the Action",
+          title: "Find the Action (Verb)",
           prompt: "What is happening?",
           color: "text-red-500",
           bg: "bg-red-50",
@@ -198,21 +202,38 @@ export const Week2Activities: React.FC<Week2Props> = ({ story, vocabImages, leve
           icon: <Zap className="text-red-500" />
         };
         case 1: return {
-          title: "Find the Who",
+          title: "Find the Who (Noun)",
           prompt: "Who is doing it?",
           color: "text-blue-500",
           bg: "bg-blue-50",
           border: "border-blue-200",
           icon: <User className="text-blue-500" />
         };
-        case 2: return {
-          title: "Find the Detail",
-          prompt: "What is important?",
-          color: "text-green-500",
-          bg: "bg-green-50",
-          border: "border-green-200",
-          icon: <Star className="text-green-500" />
-        };
+        case 2: 
+          // Dynamic prompt based on Detail Type
+          const type = sentenceData.keywords.detailType;
+          let promptText = "What is important?";
+          let icon = <Star className="text-green-500" />;
+          let title = "Find the Detail";
+
+          if (type === 'place') {
+            promptText = "Where is it?";
+            title = "Find the Place";
+            icon = <MapPin className="text-green-500" />;
+          } else if (type === 'time') {
+            promptText = "When is it?";
+            title = "Find the Time";
+            icon = <Clock className="text-green-500" />;
+          }
+
+          return {
+            title: title,
+            prompt: promptText,
+            color: "text-green-500",
+            bg: "bg-green-50",
+            border: "border-green-200",
+            icon: icon
+          };
         default: return {
           title: "Great Job!",
           prompt: "Sentence Complete!",
@@ -233,9 +254,10 @@ export const Week2Activities: React.FC<Week2Props> = ({ story, vocabImages, leve
       const normalizedTarget = normalize(targetKeyword);
       
       // Check if user clicked the correct word for the CURRENT step
+      // We check if the clicked word contains the target stem or vice versa
       if (normalizedWord.includes(normalizedTarget) || normalizedTarget.includes(normalizedWord)) {
         // Correct!
-        const type = keywordStep === 0 ? 'action' : keywordStep === 1 ? 'who' : 'detail';
+        const type = keywordStep === 0 ? 'action' : keywordStep === 1 ? 'who' : sentenceData.keywords.detailType || 'detail';
         setFoundKeywords(prev => [...prev, { word, type }]);
         
         // Move to next step
@@ -315,7 +337,7 @@ export const Week2Activities: React.FC<Week2Props> = ({ story, vocabImages, leve
                  const found = foundKeywords.find(k => k.word === word);
                  const isAction = found?.type === 'action';
                  const isWho = found?.type === 'who';
-                 const isDetail = found?.type === 'detail';
+                 const isDetail = ['detail', 'place', 'time', 'general'].includes(found?.type || '');
 
                  // If finished, fade out non-keywords
                  const isFaded = isFinished && !found;
@@ -365,8 +387,8 @@ export const Week2Activities: React.FC<Week2Props> = ({ story, vocabImages, leve
             </div>
           ) : (
              <p className="text-slate-400 italic animate-pulse">
-               {keywordStep === 0 && "Hint: Look for the verb (run, eat, play)..."}
-               {keywordStep === 1 && "Hint: Look for the person or thing..."}
+               {keywordStep === 0 && "Hint: Look for the action verb (run, eat, play)..."}
+               {keywordStep === 1 && "Hint: Look for the person or thing doing it..."}
                {keywordStep === 2 && "Hint: Look for the place, time, or feeling..."}
              </p>
           )}

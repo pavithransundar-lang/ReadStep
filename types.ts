@@ -1,3 +1,4 @@
+
 export interface StoryData {
   title: string;
   fullText: string;
@@ -32,7 +33,12 @@ export interface StoryData {
   // Week 2 & 3 Data
   sentenceStructure: {
     text: string;
-    keywords: string[]; // The 3 key words (Action, Actor, Detail)
+    keywords: {
+      action: string;
+      who: string;
+      detail: string;
+      detailType: 'place' | 'time' | 'general';
+    };
     type: 'main_idea' | 'detail'; // For Week 3
   }[];
 }
